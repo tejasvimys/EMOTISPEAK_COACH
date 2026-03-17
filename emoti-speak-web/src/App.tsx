@@ -1,0 +1,55 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import type { ReactElement } from 'react'
+import { LoginPage } from './pages/LoginPage'
+import { RegisterPage } from './pages/RegisterPage'
+import { ChildrenPage } from './pages/ChildrenPage'
+import { PracticePage } from './pages/PracticePage'
+import './App.css'
+
+function ProtectedRoute({ children }: Readonly<{ children: ReactElement }>) {
+  const token = localStorage.getItem('accessToken')
+  if (!token) {
+    return <Navigate to="/login" replace />
+  }
+
+  return children
+}
+
+function App() {
+  const hasToken = Boolean(localStorage.getItem('accessToken'))
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">EmotiSpeak Coach</header>
+      <main className="content-wrap">
+        <Routes>
+          <Route
+            path="/"
+            element={<Navigate to={hasToken ? '/children' : '/login'} replace />}
+          />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/children"
+            element={
+              <ProtectedRoute>
+                <ChildrenPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/practice"
+            element={
+              <ProtectedRoute>
+                <PracticePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+    </div>
+  )
+}
+
+export default App
