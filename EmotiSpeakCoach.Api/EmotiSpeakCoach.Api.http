@@ -1,0 +1,6 @@
+@EmotiSpeakCoach.Api_HostAddress = http://localhost:5147
+
+GET {{EmotiSpeakCoach.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
