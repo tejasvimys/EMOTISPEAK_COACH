@@ -1,9 +1,13 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
-import type { ReactElement } from 'react'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import type { CSSProperties, ReactElement } from 'react'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ChildrenPage } from './pages/ChildrenPage'
 import { PracticePage } from './pages/PracticePage'
+import { getCurrentChild } from './state/currentChild'
+import { useTheme } from './theme/ThemeContext'
+import { getThemeForAge } from './theme/theme'
 import './App.css'
 
 function ProtectedRoute({ children }: Readonly<{ children: ReactElement }>) {
@@ -17,11 +21,29 @@ function ProtectedRoute({ children }: Readonly<{ children: ReactElement }>) {
 
 function App() {
   const hasToken = Boolean(localStorage.getItem('accessToken'))
+  const location = useLocation()
+  const { theme, setTheme } = useTheme()
+
+  useEffect(() => {
+    const currentChild = getCurrentChild()
+    if (currentChild) {
+      setTheme(getThemeForAge(currentChild.ageYears))
+    }
+  }, [setTheme])
+
+  const shellStyle: CSSProperties = {
+    backgroundColor: theme.backgroundColor,
+  }
+
+  const topbarStyle: CSSProperties = {
+    backgroundColor: theme.primaryColor,
+    color: '#ffffff',
+  }
 
   return (
-    <div className="app-shell">
-      <header className="topbar">EmotiSpeak Coach</header>
-      <main className="content-wrap">
+    <div className="app-shell" style={shellStyle}>
+      <header className="topbar" style={topbarStyle}>EmotiSpeak Coach</header>
+      <main className={location.pathname === '/practice' ? '' : 'content-wrap'}>
         <Routes>
           <Route
             path="/"

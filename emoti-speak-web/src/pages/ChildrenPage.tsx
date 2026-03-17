@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { childrenApi, storageKeys } from '../api/client'
 import type { ChildResponse } from '../api/client'
+import { setCurrentChild, clearCurrentChild } from '../state/currentChild'
+import { useTheme } from '../theme/ThemeContext'
+import { getThemeForAge } from '../theme/theme'
 
 export function ChildrenPage() {
   const [children, setChildren] = useState<ChildResponse[]>([])
@@ -11,6 +14,7 @@ export function ChildrenPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
+  const { setTheme } = useTheme()
 
   async function loadChildren() {
     setLoading(true)
@@ -47,14 +51,21 @@ export function ChildrenPage() {
     }
   }
 
-  function selectChild(childId: string) {
-    localStorage.setItem(storageKeys.selectedChildId, childId)
+  function selectChild(child: ChildResponse) {
+    setCurrentChild({
+      id: child.id,
+      nickname: child.nickname,
+      ageYears: child.ageYears ?? undefined,
+    })
+    setTheme(getThemeForAge(child.ageYears ?? undefined))
+    localStorage.setItem(storageKeys.selectedChildId, child.id)
     navigate('/practice')
   }
 
   function logout() {
     localStorage.removeItem(storageKeys.accessToken)
     localStorage.removeItem(storageKeys.selectedChildId)
+    clearCurrentChild()
     navigate('/login')
   }
 
@@ -80,7 +91,7 @@ export function ChildrenPage() {
                   <strong>{child.nickname}</strong>
                   <div>Age: {child.ageYears ?? 'N/A'}</div>
                 </div>
-                <button className="primary" onClick={() => selectChild(child.id)}>
+                <button className="primary" onClick={() => selectChild(child)}>
                   Practice
                 </button>
               </li>
