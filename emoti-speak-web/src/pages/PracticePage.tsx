@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { sessionsApi, soundTargetsApi, utterancesApi } from '../api/client'
+import { asrApi, sessionsApi, soundTargetsApi } from '../api/client'
 import type { SessionSummaryResponse, WordResponse } from '../api/client'
 import { FloatingEmoji } from '../components/FloatingEmoji'
 import { getCurrentChild } from '../state/currentChild'
@@ -46,12 +46,19 @@ export function PracticePage() {
   const [soundTargetId, setSoundTargetId] = useState<string | null>(null)
   const [words, setWords] = useState<WordResponse[]>([])
   const [step, setStep] = useState<SessionStep>('idle')
+  const [isRecording, setIsRecording] = useState(false)
+  const [recordingBase64, setRecordingBase64] = useState<string | null>(null)
+  const [recordingLatencyMs, setRecordingLatencyMs] = useState<number | null>(null)
+  const [lastRecognizedText, setLastRecognizedText] = useState('')
 
   const [showAttemptEmoji, setShowAttemptEmoji] = useState(false)
   const [showFinaleBanner, setShowFinaleBanner] = useState(false)
   const celebrationCleanupRef = useRef<(() => void) | null>(null)
   const finaleBannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const hasTriggeredFinaleRef = useRef(false)
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const recordingStartedAtRef = useRef<number | null>(null)
+  const audioChunksRef = useRef<Blob[]>([])
 
   const navigate = useNavigate()
   const { theme } = useTheme()
@@ -64,6 +71,10 @@ export function PracticePage() {
       if (finaleBannerTimerRef.current) {
         clearTimeout(finaleBannerTimerRef.current)
       }
+
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop()
+      }
     },
     [],
   )
@@ -74,13 +85,15 @@ export function PracticePage() {
   // - Avoid triggering multiple full-screen celebrations in a single session.
   // - Keep animation duration short (<= 1.5s) so kids stay focused on the next word.
 
-  const currentWord = useMemo(() => {
+  const currentWordItem = useMemo(() => {
     if (words.length === 0) {
-      return ''
+      return null
     }
 
-    return words[Math.min(currentWordIndex, words.length - 1)]?.text ?? ''
+    return words[Math.min(currentWordIndex, words.length - 1)] ?? null
   }, [currentWordIndex, words])
+
+  const currentWord = currentWordItem?.text ?? ''
 
   const successfulStars = attempts.filter((attempt) => attempt.accuracyScore >= 80).length
   const progressCount = sessionId && words.length > 0 ? Math.min(currentWordIndex + 1, words.length) : 0
@@ -149,6 +162,9 @@ export function PracticePage() {
       setCurrentWordIndex(0)
       setAttempts([])
       setSummary(null)
+      setLastRecognizedText('')
+      setRecordingBase64(null)
+      setRecordingLatencyMs(null)
       setShowAttemptEmoji(false)
       setShowFinaleBanner(false)
       hasTriggeredFinaleRef.current = false
@@ -162,34 +178,131 @@ export function PracticePage() {
     }
   }
 
-  function simulateSpeak() {
-    setFeedbackMessage('Nice speaking! Tap Submit to check your score.')
-    setStep('recorded')
+  function blobToBase64(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+
+      reader.onloadend = () => {
+        if (typeof reader.result !== 'string') {
+          reject(new Error('Failed to read recorded audio.'))
+          return
+        }
+
+        resolve(reader.result)
+      }
+
+      reader.onerror = () => reject(new Error('Failed to process recorded audio.'))
+      reader.readAsDataURL(blob)
+    })
+  }
+
+  async function simulateSpeak() {
+    if (!currentWordItem) {
+      setError('No active word selected for recording.')
+      return
+    }
+
+    if (typeof window.MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setError('Audio recording is not supported in this browser.')
+      return
+    }
+
+    setLoading(true)
+    setError('')
+    setFeedbackMessage('Listening...')
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const recorder = new MediaRecorder(stream)
+      mediaRecorderRef.current = recorder
+      recordingStartedAtRef.current = Date.now()
+      audioChunksRef.current = []
+      setIsRecording(true)
+
+      const recordingResult = await new Promise<{ audioBase64: string; latencyMs: number }>((resolve, reject) => {
+        recorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            audioChunksRef.current.push(event.data)
+          }
+        }
+
+        recorder.onerror = () => {
+          reject(new Error('Audio recording failed.'))
+        }
+
+        recorder.onstop = async () => {
+          setIsRecording(false)
+          mediaRecorderRef.current = null
+
+          stream.getTracks().forEach((track) => track.stop())
+
+          try {
+            const audioBlob = new Blob(audioChunksRef.current, {
+              type: recorder.mimeType || 'audio/webm',
+            })
+            const audioBase64 = await blobToBase64(audioBlob)
+            const startedAt = recordingStartedAtRef.current ?? Date.now()
+            const latencyMs = Math.max(1, Date.now() - startedAt)
+            resolve({ audioBase64, latencyMs })
+          } catch (blobError) {
+            reject(blobError)
+          }
+        }
+
+        recorder.start()
+
+        window.setTimeout(() => {
+          if (recorder.state !== 'inactive') {
+            recorder.stop()
+          }
+        }, 2200)
+      })
+
+      setRecordingBase64(recordingResult.audioBase64)
+      setRecordingLatencyMs(recordingResult.latencyMs)
+      setFeedbackMessage('Nice speaking! Tap Submit to check your score.')
+      setStep('recorded')
+    } catch (recordError) {
+      setError(recordError instanceof Error ? recordError.message : 'Failed to record audio')
+      setFeedbackMessage('Tap Speak to try recording again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   function moveNextWord() {
     setCurrentWordIndex((index) => index + 1)
+    setRecordingBase64(null)
+    setRecordingLatencyMs(null)
+    setLastRecognizedText('')
     setFeedbackMessage('Great! Ready for the next word.')
     setStep('ready')
   }
 
   async function submitAttempt() {
-    if (!sessionId) {
+    if (!sessionId || !currentWordItem) {
       return
     }
 
-    const accuracyScore = 100
+    if (!recordingBase64) {
+      setError('Record audio first by tapping Speak.')
+      return
+    }
 
     setLoading(true)
     setError('')
 
     try {
-      await utterancesApi.create({
+      const asrResponse = await asrApi.createUtteranceFromAudio({
         sessionId,
+        wordId: currentWordItem.id,
         targetWord: currentWord,
-        recognizedText: currentWord,
-        accuracyScore,
+        audioBase64: recordingBase64,
+        latencyMs: recordingLatencyMs,
       })
+
+      const accuracyScore = asrResponse.accuracyScore
+      setLastRecognizedText(asrResponse.recognizedText)
 
       const updatedAttempts = [...attempts, { targetWord: currentWord, accuracyScore }]
       setAttempts(updatedAttempts)
@@ -204,6 +317,8 @@ export function PracticePage() {
 
       const isLastWord = currentWordIndex >= words.length - 1
       if (!isLastWord) {
+        setRecordingBase64(null)
+        setRecordingLatencyMs(null)
         setStep('next')
         return
       }
@@ -242,7 +357,7 @@ export function PracticePage() {
     }
 
     if (step === 'ready') {
-      simulateSpeak()
+      await simulateSpeak()
       return
     }
 
@@ -262,7 +377,7 @@ export function PracticePage() {
     }
 
     if (step === 'ready') {
-      return 'Speak'
+      return isRecording ? 'Listening...' : 'Speak'
     }
 
     if (step === 'recorded') {
@@ -379,6 +494,19 @@ export function PracticePage() {
           >
             {currentWord}
           </div>
+
+          {lastRecognizedText && (
+            <div
+              style={{
+                textAlign: 'center',
+                fontSize: `${0.95 * theme.fontScale}rem`,
+                color: '#475569',
+                fontWeight: 600,
+              }}
+            >
+              Heard: {lastRecognizedText}
+            </div>
+          )}
         </div>
 
         {theme.usePlayfulMascot && (
@@ -419,7 +547,7 @@ export function PracticePage() {
           onClick={() => {
             void handlePrimaryAction()
           }}
-          disabled={loading || !soundTargetId || words.length === 0}
+          disabled={loading || isRecording || !soundTargetId || words.length === 0}
           style={{
             backgroundColor: theme.primaryColor,
             color: '#ffffff',

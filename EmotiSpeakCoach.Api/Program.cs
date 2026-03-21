@@ -1,4 +1,5 @@
 using System.Text;
+using EmotiSpeakCoach.Api.Application.Asr;
 using EmotiSpeakCoach.Api.Application.Auth;
 using EmotiSpeakCoach.Api.Application.Children;
 using EmotiSpeakCoach.Api.Application.Scoring;
@@ -7,6 +8,7 @@ using EmotiSpeakCoach.Api.Application.Sessions;
 using EmotiSpeakCoach.Api.Application.SoundTargets;
 using EmotiSpeakCoach.Api.Application.Utterances;
 using EmotiSpeakCoach.Api.Domain.Entities;
+using EmotiSpeakCoach.Api.Infrastructure.Asr;
 using EmotiSpeakCoach.Api.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -148,6 +150,8 @@ builder.Services.AddScoped<ISoundTargetService, SoundTargetService>();
 
 builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddScoped<IUtteranceService, UtteranceService>();
+builder.Services.AddScoped<IAsrService, AzureAsrService>();
+builder.Services.AddScoped<IAsrUtteranceService, AsrUtteranceService>();
 builder.Services.AddScoped<IAccuracyScoringService, SimpleAccuracyScoringService>();
 
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();

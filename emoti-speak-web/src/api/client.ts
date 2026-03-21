@@ -44,6 +44,23 @@ export interface UtteranceResponse {
   createdAtUtc: string
 }
 
+export interface AsrUtteranceRequest {
+  sessionId: string
+  wordId: string
+  targetWord: string
+  audioBase64: string
+  latencyMs?: number | null
+}
+
+export interface AsrUtteranceResponse {
+  utteranceId: string
+  targetWord: string
+  recognizedText: string
+  accuracyScore: number
+  confidence: number | null
+  createdAtUtc: string
+}
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5147'
 
 const ACCESS_TOKEN_KEY = 'accessToken'
@@ -144,6 +161,17 @@ export const utterancesApi = {
         ...payload,
         confidence: payload.confidence ?? null,
         audioUrl: payload.audioUrl ?? null,
+      }),
+    }),
+}
+
+export const asrApi = {
+  createUtteranceFromAudio: (payload: AsrUtteranceRequest) =>
+    request<AsrUtteranceResponse>('/api/asr/utterances', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...payload,
+        latencyMs: payload.latencyMs ?? null,
       }),
     }),
 }
