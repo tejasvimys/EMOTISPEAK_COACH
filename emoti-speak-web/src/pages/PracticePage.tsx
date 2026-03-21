@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { sessionsApi, soundTargetsApi, utterancesApi } from '../api/client'
 import type { SessionSummaryResponse } from '../api/client'
+import { FloatingEmoji } from '../components/FloatingEmoji'
 import { getCurrentChild } from '../state/currentChild'
 import { useTheme } from '../theme/ThemeContext'
+import { fireAttemptSuccess, fireGrandFinale } from '../utils/celebration'
 
 // PracticePage visual and interaction design:
 //
@@ -41,9 +43,32 @@ export function PracticePage() {
   const [soundTargetId, setSoundTargetId] = useState<string | null>(null)
   const [step, setStep] = useState<SessionStep>('idle')
 
+  const [showAttemptEmoji, setShowAttemptEmoji] = useState(false)
+  const [showFinaleBanner, setShowFinaleBanner] = useState(false)
+  const celebrationCleanupRef = useRef<(() => void) | null>(null)
+  const finaleBannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const hasTriggeredFinaleRef = useRef(false)
+
   const navigate = useNavigate()
   const { theme } = useTheme()
   const currentChild = getCurrentChild()
+
+  // Cancel any running celebration timers when the component unmounts.
+  useEffect(
+    () => () => {
+      celebrationCleanupRef.current?.()
+      if (finaleBannerTimerRef.current) {
+        clearTimeout(finaleBannerTimerRef.current)
+      }
+    },
+    [],
+  )
+
+  // Celebration behavior:
+  // - For a correct attempt, briefly show a small floating emoji overlay near the word card.
+  // - For session completion, trigger a one-time full-screen confetti burst and a "Great work!" banner.
+  // - Avoid triggering multiple full-screen celebrations in a single session.
+  // - Keep animation duration short (<= 1.5s) so kids stay focused on the next word.
 
   const currentWord = useMemo(
     () => PRACTICE_WORDS[Math.min(currentWordIndex, PRACTICE_WORDS.length - 1)],
@@ -92,6 +117,10 @@ export function PracticePage() {
       setCurrentWordIndex(0)
       setAttempts([])
       setSummary(null)
+      setShowAttemptEmoji(false)
+      setShowFinaleBanner(false)
+      hasTriggeredFinaleRef.current = false
+      celebrationCleanupRef.current?.()
       setFeedbackMessage('Say the word clearly. You can do it!')
       setStep('ready')
     } catch (startError) {
@@ -134,9 +163,11 @@ export function PracticePage() {
       setAttempts(updatedAttempts)
 
       if (accuracyScore >= 80) {
-        setFeedbackMessage('Great job!')
+        setFeedbackMessage('Great job! ⭐')
+        setShowAttemptEmoji(true)
+        fireAttemptSuccess()
       } else {
-        setFeedbackMessage('Let\'s try again.')
+        setFeedbackMessage("Let's try again.")
       }
 
       const isLastWord = currentWordIndex >= PRACTICE_WORDS.length - 1
@@ -149,7 +180,22 @@ export function PracticePage() {
       setSummary(endedSession)
       setSessionId(null)
       setStep('idle')
-      setFeedbackMessage('Session complete! Awesome effort!')
+      setFeedbackMessage('Session complete! Awesome effort! 🎉')
+
+      if (!hasTriggeredFinaleRef.current) {
+        hasTriggeredFinaleRef.current = true
+        celebrationCleanupRef.current?.()
+        celebrationCleanupRef.current = fireGrandFinale()
+        setShowFinaleBanner(true)
+
+        if (finaleBannerTimerRef.current) {
+          clearTimeout(finaleBannerTimerRef.current)
+        }
+
+        finaleBannerTimerRef.current = setTimeout(() => {
+          setShowFinaleBanner(false)
+        }, 1500)
+      }
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Failed to submit attempt')
     } finally {
@@ -195,6 +241,8 @@ export function PracticePage() {
   }
 
   return (
+    <>
+    <FloatingEmoji active={showFinaleBanner} variant="finale" />
     <div
       style={{
         minHeight: 'calc(100vh - 56px)',
@@ -222,6 +270,22 @@ export function PracticePage() {
           <div style={{ fontWeight: 700, color: theme.accentColor }}>Stars: {successfulStars}</div>
         </div>
 
+        {showFinaleBanner && (
+          <div
+            style={{
+              borderRadius: 12,
+              backgroundColor: '#fef3c7',
+              border: '1px solid #f59e0b',
+              color: '#78350f',
+              padding: '10px 12px',
+              fontWeight: 800,
+              textAlign: 'center',
+            }}
+          >
+            Great work! You finished the session!
+          </div>
+        )}
+
         <div
           style={{
             height: 10,
@@ -242,6 +306,7 @@ export function PracticePage() {
 
         <div
           style={{
+            position: 'relative',
             borderRadius: theme.borderRadiusLg,
             backgroundColor: '#ffffff',
             border: '1px solid #e2e8f0',
@@ -251,6 +316,11 @@ export function PracticePage() {
             gap: '14px',
           }}
         >
+          <FloatingEmoji
+            active={showAttemptEmoji}
+            variant="attempt"
+            onDone={() => setShowAttemptEmoji(false)}
+          />
           <div
             style={{
               height: 180,
@@ -364,5 +434,6 @@ export function PracticePage() {
         )}
       </div>
     </div>
+    </>
   )
 }

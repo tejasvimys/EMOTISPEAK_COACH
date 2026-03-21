@@ -37,7 +37,7 @@ export interface UtteranceResponse {
   createdAtUtc: string
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000'
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5147'
 
 const ACCESS_TOKEN_KEY = 'accessToken'
 

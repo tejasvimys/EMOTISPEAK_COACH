@@ -47,6 +47,23 @@ You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-re
 
 ```js
 // eslint.config.js
+
+### Child-friendly practice experience
+
+The Practice screen is designed for focus and positive reinforcement:
+
+- Age-aware theme: brighter, more playful visuals for ages 4-6 and slightly more muted for 7-10.
+- Minimal layout: one main word card, one primary Speak button, and a simple progress bar.
+- Motivational feedback:
+  - Small floating emoji effects for correct attempts.
+  - A short confetti finale and Great work! banner at the end of each session.
+
+### MVP status
+
+- Age-aware theming is active for child profiles (playful for younger ages, calmer for older ages).
+- The celebration layer includes quick per-attempt feedback and a one-time session-complete finale.
+- The app is configured as an installable PWA (manifest + service worker via Vite PWA plugin).
+- API base URL is configurable with `VITE_API_BASE_URL` (local default targets `http://localhost:5147`).
 import reactX from 'eslint-plugin-react-x'
 import reactDom from 'eslint-plugin-react-dom'
 

@@ -7,6 +7,7 @@
 // - If no initialTheme is provided, default to getThemeForAge(undefined).
 // - Export a useTheme() hook that returns the current theme.
 
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useMemo, useState } from 'react'
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
 import { getThemeForAge } from './theme'

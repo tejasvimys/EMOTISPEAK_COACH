@@ -36,10 +36,11 @@ var defaultConnection = builder.Configuration.GetConnectionString("DefaultConnec
     ?? throw new InvalidOperationException(
         "Connection string 'DefaultConnection' was not found. Provide it in appsettings or deployment configuration.");
 var connectionStringBuilder = new NpgsqlConnectionStringBuilder(defaultConnection);
-var configuredPassword = RequireConfiguration(
+var serverPassword = RequireConfiguration(
     builder.Configuration,
     "Postgres:Password",
     "Provide it via user secrets locally or a deployment secret provider/environment variable.");
+var localPassword = builder.Configuration["Postgres:LocalPassword"];
 
 if (string.IsNullOrWhiteSpace(connectionStringBuilder.Host)
     || string.IsNullOrWhiteSpace(connectionStringBuilder.Database)
@@ -49,7 +50,10 @@ if (string.IsNullOrWhiteSpace(connectionStringBuilder.Host)
         "ConnectionStrings:DefaultConnection must include Host, Database, and Username.");
 }
 
-connectionStringBuilder.Password = configuredPassword;
+connectionStringBuilder.Password =
+    IsLocalHost(connectionStringBuilder.Host) && !string.IsNullOrWhiteSpace(localPassword)
+        ? localPassword
+        : serverPassword;
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -214,6 +218,13 @@ static int RequirePositiveIntConfiguration(IConfiguration configuration, string 
     }
 
     throw new InvalidOperationException($"Configuration value '{key}' must be a positive integer.");
+}
+
+static bool IsLocalHost(string host)
+{
+    return host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+        || host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase)
+        || host.Equals("::1", StringComparison.OrdinalIgnoreCase);
 }
 
 record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
