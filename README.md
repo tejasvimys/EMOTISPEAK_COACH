@@ -52,4 +52,17 @@ This repository currently contains the Phase 1 backend and MVP web app:
 - Adaptive difficulty policy driven by performance + engagement
 - Pilot study and clinical validation
 
+## For Clinicians
+
+EmotiSpeak Coach is an AI-ready home practice platform for articulation therapy. It provides:
+- Age-adjusted, child-friendly interfaces for children aged 4–10.
+- Structured practice flows organized by sound and word, with picture support.
+- Per-utterance accuracy scores, per-session stars and summaries, and cumulative child progress.
+
+The current version is intended as a home practice companion, not a diagnostic tool. It is designed to support:
+- More consistent and motivating home practice between sessions.
+- Objective logs of practice quantity and quality, including attempts, accuracy, stars, adherence, latency, and attempt patterns, that can be reviewed alongside clinical judgement.
+
+Future versions will incorporate more advanced speech recognition and engagement modeling. We are currently planning a pilot study to explore feasibility, adherence, and preliminary clinical impact.
+
 The long‑term goal is to add AI‑driven articulation scoring and emotion‑aware adaptation, and to validate the system through clinical collaborations and publications as part of an EB‑1A‑ready research and IP track.

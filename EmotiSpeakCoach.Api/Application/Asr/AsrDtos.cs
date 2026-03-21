@@ -5,7 +5,8 @@ public record AsrUtteranceRequest(
     Guid WordId,
     string TargetWord,
     string AudioBase64,
-    int? LatencyMs);
+    long? LatencyMs,
+    int? AttemptIndexForWord);
 
 public record AsrUtteranceResponse(
     Guid UtteranceId,

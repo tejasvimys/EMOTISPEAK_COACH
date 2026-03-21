@@ -5,6 +5,7 @@ import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ChildrenPage } from './pages/ChildrenPage'
 import { PracticePage } from './pages/PracticePage'
+import { InfoPage } from './pages/InfoPage'
 import { getCurrentChild } from './state/currentChild'
 import { useTheme } from './theme/ThemeContext'
 import { getThemeForAge } from './theme/theme'
@@ -51,6 +52,7 @@ function App() {
           />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/info" element={<InfoPage />} />
           <Route
             path="/children"
             element={

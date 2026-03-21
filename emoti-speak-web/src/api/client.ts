@@ -67,6 +67,7 @@ export interface AsrUtteranceRequest {
   targetWord: string
   audioBase64: string
   latencyMs?: number | null
+  attemptIndexForWord?: number | null
 }
 
 export interface AsrUtteranceResponse {
@@ -191,6 +192,7 @@ export const asrApi = {
       body: JSON.stringify({
         ...payload,
         latencyMs: payload.latencyMs ?? null,
+        attemptIndexForWord: payload.attemptIndexForWord ?? null,
       }),
     }),
 }

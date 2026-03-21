@@ -67,6 +67,9 @@ public class AsrUtteranceService : IAsrUtteranceService
         {
             request.WordId,
             request.LatencyMs,
+            request.AttemptIndexForWord,
+            session.DeviceType,
+            ClientTimestampUtc = DateTime.UtcNow,
             AudioBytesLength = audioBytes.Length,
             Source = "asr",
         });

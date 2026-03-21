@@ -62,8 +62,9 @@ export function PracticePage() {
   const [childSummary, setChildSummary] = useState<ChildSummaryResponse | null>(null)
   const [isRecording, setIsRecording] = useState(false)
   const [recordingBase64, setRecordingBase64] = useState<string | null>(null)
-  const [recordingLatencyMs, setRecordingLatencyMs] = useState<number | null>(null)
   const [lastRecognizedText, setLastRecognizedText] = useState('')
+  const [wordShownAt, setWordShownAt] = useState<number | null>(null)
+  const [attemptCountForCurrentWord, setAttemptCountForCurrentWord] = useState(0)
 
   const [showAttemptEmoji, setShowAttemptEmoji] = useState(false)
   const [showFinaleBanner, setShowFinaleBanner] = useState(false)
@@ -155,6 +156,13 @@ export function PracticePage() {
     void loadWords()
   }, [soundTargetId])
 
+  useEffect(() => {
+    if (sessionId && currentWord) {
+      setWordShownAt(Date.now())
+      setAttemptCountForCurrentWord(0)
+    }
+  }, [currentWord, sessionId])
+
   async function startSession() {
     if (!currentChild) {
       navigate('/children')
@@ -183,7 +191,8 @@ export function PracticePage() {
       setSessionStars(0)
       setLastRecognizedText('')
       setRecordingBase64(null)
-      setRecordingLatencyMs(null)
+      setWordShownAt(Date.now())
+      setAttemptCountForCurrentWord(0)
       setShowAttemptEmoji(false)
       setShowFinaleBanner(false)
       hasTriggeredFinaleRef.current = false
@@ -238,7 +247,7 @@ export function PracticePage() {
       audioChunksRef.current = []
       setIsRecording(true)
 
-      const recordingResult = await new Promise<{ audioBase64: string; latencyMs: number }>((resolve, reject) => {
+      const recordingResult = await new Promise<{ audioBase64: string }>((resolve, reject) => {
         recorder.ondataavailable = (event) => {
           if (event.data.size > 0) {
             audioChunksRef.current.push(event.data)
@@ -260,9 +269,7 @@ export function PracticePage() {
               type: recorder.mimeType || 'audio/webm',
             })
             const audioBase64 = await blobToBase64(audioBlob)
-            const startedAt = recordingStartedAtRef.current ?? Date.now()
-            const latencyMs = Math.max(1, Date.now() - startedAt)
-            resolve({ audioBase64, latencyMs })
+            resolve({ audioBase64 })
           } catch (blobError) {
             reject(blobError)
           }
@@ -277,8 +284,7 @@ export function PracticePage() {
         }, 2200)
       })
 
-      setRecordingBase64(recordingResult.audioBase64)
-      setRecordingLatencyMs(recordingResult.latencyMs)
+  setRecordingBase64(recordingResult.audioBase64)
       setFeedbackMessage('Nice speaking! Tap Submit to check your score.')
       setStep('recorded')
     } catch (recordError) {
@@ -292,7 +298,6 @@ export function PracticePage() {
   function moveNextWord() {
     setCurrentWordIndex((index) => index + 1)
     setRecordingBase64(null)
-    setRecordingLatencyMs(null)
     setLastRecognizedText('')
     setFeedbackMessage('Great! Ready for the next word.')
     setStep('ready')
@@ -312,12 +317,18 @@ export function PracticePage() {
     setError('')
 
     try {
+      const now = Date.now()
+      const latencyMs = wordShownAt ? Math.max(1, now - wordShownAt) : null
+      const attemptIndexForWord = attemptCountForCurrentWord + 1
+      setAttemptCountForCurrentWord(attemptIndexForWord)
+
       const asrResponse = await asrApi.createUtteranceFromAudio({
         sessionId,
         wordId: currentWordItem.id,
         targetWord: currentWord,
         audioBase64: recordingBase64,
-        latencyMs: recordingLatencyMs,
+        latencyMs,
+        attemptIndexForWord,
       })
 
       const accuracyScore = asrResponse.accuracyScore
@@ -339,7 +350,6 @@ export function PracticePage() {
       const isLastWord = currentWordIndex >= words.length - 1
       if (!isLastWord) {
         setRecordingBase64(null)
-        setRecordingLatencyMs(null)
         setStep('next')
         return
       }

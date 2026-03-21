@@ -29,6 +29,17 @@ export function LoginPage() {
       <h1 className="page-title">Login</h1>
       <p className="page-subtitle">Sign in to continue your child practice sessions.</p>
 
+      <div className="success-box">
+        <strong>Important note</strong>
+        <div>
+          EmotiSpeak Coach is a practice tool, not a diagnostic test or a replacement for professional speech-language therapy.
+          It does not diagnose speech or language disorders and should not be used to make medical or educational decisions.
+        </div>
+        <div style={{ marginTop: '0.4rem' }}>
+          <Link className="helper-link" to="/info">Learn more for parents and clinicians</Link>
+        </div>
+      </div>
+
       {error && <p className="error-box">{error}</p>}
 
       <form
