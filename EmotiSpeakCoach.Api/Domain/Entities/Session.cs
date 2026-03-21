@@ -10,6 +10,7 @@ public class Session
     public string? DeviceType { get; set; }
     public double? AvgAccuracy { get; set; }
     public int TotalAttempts { get; set; }
+    public int StarsEarned { get; set; } = 0;
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? UpdatedAtUtc { get; set; }
 

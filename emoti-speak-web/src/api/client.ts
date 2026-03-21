@@ -8,6 +8,22 @@ export interface ChildResponse {
   id: string
   nickname: string
   ageYears: number | null
+  totalStars: number
+}
+
+export interface ChildSummaryResponse {
+  childId: string
+  nickname: string
+  ageYears: number | null
+  totalStars: number
+  sessionsPerWeek: Array<{
+    weekStartUtc: string
+    sessionCount: number
+  }>
+  accuracyOverTime: Array<{
+    startedAtUtc: string
+    avgAccuracy: number | null
+  }>
 }
 
 export interface SoundTargetResponse {
@@ -32,6 +48,7 @@ export interface SessionSummaryResponse {
   endedAtUtc: string | null
   avgAccuracy: number | null
   totalAttempts: number
+  starsEarned: number
 }
 
 export interface UtteranceResponse {
@@ -118,6 +135,8 @@ export const authApi = {
 
 export const childrenApi = {
   list: () => request<ChildResponse[]>('/api/children'),
+
+  summary: (childId: string) => request<ChildSummaryResponse>(`/api/children/${childId}/summary`),
 
   create: (nickname: string, ageYears: number | null) =>
     request<ChildResponse>('/api/children', {

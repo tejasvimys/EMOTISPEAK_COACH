@@ -10,4 +10,5 @@ public record SessionSummaryResponse(
     DateTime StartedAtUtc,
     DateTime? EndedAtUtc,
     double? AvgAccuracy,
-    int TotalAttempts);
+    int TotalAttempts,
+    int StarsEarned);

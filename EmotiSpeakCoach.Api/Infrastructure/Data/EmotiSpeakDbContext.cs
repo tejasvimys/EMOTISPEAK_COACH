@@ -51,11 +51,19 @@ public class EmotiSpeakDbContext : DbContext
 
         modelBuilder.Entity<Child>(entity =>
         {
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_Child_TotalStars_NonNegative", "\"TotalStars\" >= 0");
+            });
+
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Nickname)
                 .IsRequired()
                 .HasMaxLength(100);
             entity.Property(e => e.AgeYears);
+            entity.Property(e => e.TotalStars)
+                .HasDefaultValue(0)
+                .IsRequired();
             entity.Property(e => e.CreatedAtUtc).IsRequired();
             entity.Property(e => e.UpdatedAtUtc);
 
@@ -121,12 +129,20 @@ public class EmotiSpeakDbContext : DbContext
 
         modelBuilder.Entity<Session>(entity =>
         {
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_Session_StarsEarned_NonNegative", "\"StarsEarned\" >= 0");
+            });
+
             entity.HasKey(e => e.Id);
             entity.Property(e => e.StartedAtUtc).IsRequired();
             entity.Property(e => e.EndedAtUtc);
             entity.Property(e => e.DeviceType).HasMaxLength(50);
             entity.Property(e => e.AvgAccuracy);
             entity.Property(e => e.TotalAttempts).IsRequired();
+            entity.Property(e => e.StarsEarned)
+                .HasDefaultValue(0)
+                .IsRequired();
             entity.Property(e => e.CreatedAtUtc).IsRequired();
             entity.Property(e => e.UpdatedAtUtc);
 

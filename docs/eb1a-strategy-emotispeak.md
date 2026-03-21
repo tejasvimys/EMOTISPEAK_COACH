@@ -28,6 +28,10 @@ This positions the work at the intersection of:
   - Secure JWT auth, password hashing, secrets management
   - Full practice lifecycle: child → sound → words → session → utterances → summaries
   - Data schema designed for articulation accuracy, adherence, and engagement metrics[web:68][web:132][web:187][web:193]
+  - Accuracy-based star rewards implemented as a performance-linked engagement metric:
+    - Per-session rewards (`Session.StarsEarned`)
+    - Per-child cumulative rewards (`Child.TotalStars`)
+  - System now logs per-utterance accuracy and per-session/per-child rewards for analytics and study outcomes
 
 **Frontend:**
 - React + Vite PWA, installable on desktop, offline-capable
@@ -48,7 +52,7 @@ This provides "evidence of a leading/critical role" in a technically complex, so
 
 - Adaptive practice policy:
   - Adjust word difficulty, session length, and prompts based on performance + engagement
-  - Reward structure via stars, progress, and supportive feedback
+  - Reward structure via stars, progress, and supportive feedback (stars metric now implemented)
 
 These will underpin both patent claims and publications.
 

@@ -6,6 +6,7 @@ public class Child
     public Guid UserId { get; set; }
     public string Nickname { get; set; } = string.Empty;
     public int? AgeYears { get; set; }
+    public int TotalStars { get; set; } = 0;
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? UpdatedAtUtc { get; set; }
 

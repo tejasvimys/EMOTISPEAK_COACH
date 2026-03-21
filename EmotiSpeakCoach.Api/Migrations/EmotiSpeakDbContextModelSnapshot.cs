@@ -40,6 +40,11 @@ namespace EmotiSpeakCoach.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int>("TotalStars")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -50,7 +55,10 @@ namespace EmotiSpeakCoach.Api.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Children");
+                    b.ToTable("Children", t =>
+                        {
+                            t.HasCheckConstraint("CK_Child_TotalStars_NonNegative", "\"TotalStars\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("EmotiSpeakCoach.Api.Domain.Entities.Session", b =>
@@ -78,6 +86,11 @@ namespace EmotiSpeakCoach.Api.Migrations
                     b.Property<Guid>("SoundTargetId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("StarsEarned")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime>("StartedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -93,7 +106,10 @@ namespace EmotiSpeakCoach.Api.Migrations
 
                     b.HasIndex("SoundTargetId");
 
-                    b.ToTable("Sessions");
+                    b.ToTable("Sessions", t =>
+                        {
+                            t.HasCheckConstraint("CK_Session_StarsEarned_NonNegative", "\"StarsEarned\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("EmotiSpeakCoach.Api.Domain.Entities.SoundTarget", b =>

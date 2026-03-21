@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { asrApi, sessionsApi, soundTargetsApi } from '../api/client'
-import type { SessionSummaryResponse, WordResponse } from '../api/client'
+import { asrApi, childrenApi, sessionsApi, soundTargetsApi } from '../api/client'
+import type { ChildSummaryResponse, SessionSummaryResponse, WordResponse } from '../api/client'
 import { FloatingEmoji } from '../components/FloatingEmoji'
 import { getCurrentChild } from '../state/currentChild'
 import { useTheme } from '../theme/ThemeContext'
@@ -35,6 +35,18 @@ type Attempt = {
 
 type SessionStep = 'idle' | 'ready' | 'recorded' | 'next'
 
+function getStarsForAccuracy(accuracyScore: number): number {
+  if (accuracyScore >= 90) {
+    return 2
+  }
+
+  if (accuracyScore >= 70) {
+    return 1
+  }
+
+  return 0
+}
+
 export function PracticePage() {
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [currentWordIndex, setCurrentWordIndex] = useState(0)
@@ -46,6 +58,8 @@ export function PracticePage() {
   const [soundTargetId, setSoundTargetId] = useState<string | null>(null)
   const [words, setWords] = useState<WordResponse[]>([])
   const [step, setStep] = useState<SessionStep>('idle')
+  const [sessionStars, setSessionStars] = useState(0)
+  const [childSummary, setChildSummary] = useState<ChildSummaryResponse | null>(null)
   const [isRecording, setIsRecording] = useState(false)
   const [recordingBase64, setRecordingBase64] = useState<string | null>(null)
   const [recordingLatencyMs, setRecordingLatencyMs] = useState<number | null>(null)
@@ -95,7 +109,6 @@ export function PracticePage() {
 
   const currentWord = currentWordItem?.text ?? ''
 
-  const successfulStars = attempts.filter((attempt) => attempt.accuracyScore >= 80).length
   const progressCount = sessionId && words.length > 0 ? Math.min(currentWordIndex + 1, words.length) : 0
   const progressPercent = words.length > 0 ? (progressCount / words.length) * 100 : 0
 
@@ -109,6 +122,11 @@ export function PracticePage() {
       try {
         const targets = await soundTargetsApi.list()
         setSoundTargetId(targets[0]?.id ?? null)
+
+        if (currentChild) {
+          const summaryResult = await childrenApi.summary(currentChild.id)
+          setChildSummary(summaryResult)
+        }
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : 'Failed to load sound targets')
       }
@@ -162,6 +180,7 @@ export function PracticePage() {
       setCurrentWordIndex(0)
       setAttempts([])
       setSummary(null)
+      setSessionStars(0)
       setLastRecognizedText('')
       setRecordingBase64(null)
       setRecordingLatencyMs(null)
@@ -303,6 +322,8 @@ export function PracticePage() {
 
       const accuracyScore = asrResponse.accuracyScore
       setLastRecognizedText(asrResponse.recognizedText)
+      const attemptStars = getStarsForAccuracy(accuracyScore)
+      setSessionStars((currentValue) => currentValue + attemptStars)
 
       const updatedAttempts = [...attempts, { targetWord: currentWord, accuracyScore }]
       setAttempts(updatedAttempts)
@@ -325,9 +346,15 @@ export function PracticePage() {
 
       const endedSession = await sessionsApi.end(sessionId)
       setSummary(endedSession)
+      setSessionStars(endedSession.starsEarned)
       setSessionId(null)
       setStep('idle')
       setFeedbackMessage('Session complete! Awesome effort! 🎉')
+
+      if (currentChild) {
+        const updatedChildSummary = await childrenApi.summary(currentChild.id)
+        setChildSummary(updatedChildSummary)
+      }
 
       if (!hasTriggeredFinaleRef.current) {
         hasTriggeredFinaleRef.current = true
@@ -414,7 +441,7 @@ export function PracticePage() {
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ fontWeight: 700 }}>Word {progressCount} of {words.length}</div>
-          <div style={{ fontWeight: 700, color: theme.accentColor }}>Stars: {successfulStars}</div>
+          <div style={{ fontWeight: 700, color: theme.accentColor }}>⭐ x {sessionStars}</div>
         </div>
 
         {showFinaleBanner && (
@@ -590,6 +617,12 @@ export function PracticePage() {
             <div style={{ fontWeight: 700 }}>Session Summary</div>
             <div>Total Attempts: {summary.totalAttempts}</div>
             <div>Avg Accuracy: {summary.avgAccuracy?.toFixed(1) ?? 0}%</div>
+            <div>
+              You earned <strong>{summary.starsEarned}</strong> stars this session!
+            </div>
+            <div>
+              Total stars so far: <strong>{childSummary?.totalStars ?? '...'}</strong>
+            </div>
           </div>
         )}
       </div>

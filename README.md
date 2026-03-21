@@ -34,10 +34,22 @@ This repository currently contains the Phase 1 backend and MVP web app:
 - **Frontend** refactored to load words from API instead of hard-coded arrays
 - **EF migration** applied with composite indices for query performance
 
+### v0.3.0 – ASR Plumbing (Dev Echo)
+- Backend-centric ASR endpoint (`/api/asr/utterances`) is integrated into the practice flow
+- Frontend records microphone audio, submits audio + metadata, and receives recognized text + accuracy
+- Per-utterance accuracy is logged through the ASR pipeline for immediate feedback and analytics
+
+### v0.4.0 – Accuracy-Based Stars and Reward Tracking (Current)
+- Stars are now a **performance-linked engagement metric** tied to per-utterance accuracy thresholds
+- The system logs and persists:
+  - Per-utterance accuracy (ASR scoring)
+  - Per-session rewards (`Session.StarsEarned`)
+  - Per-child cumulative rewards (`Child.TotalStars`)
+- Practice and children screens now surface session stars and child total stars
+
 ### Next phases
-- ASR integration for articulation accuracy scoring
 - Engagement metrics (latency, error streaks, drop-offs)
-- Adaptive difficulty and stars/rewards system
+- Adaptive difficulty policy driven by performance + engagement
 - Pilot study and clinical validation
 
 The long‑term goal is to add AI‑driven articulation scoring and emotion‑aware adaptation, and to validate the system through clinical collaborations and publications as part of an EB‑1A‑ready research and IP track.

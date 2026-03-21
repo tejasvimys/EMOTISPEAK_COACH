@@ -90,6 +90,7 @@ export function ChildrenPage() {
                 <div>
                   <strong>{child.nickname}</strong>
                   <div>Age: {child.ageYears ?? 'N/A'}</div>
+                  <div>⭐ Stars: {child.totalStars}</div>
                 </div>
                 <button className="primary" onClick={() => selectChild(child)}>
                   Practice

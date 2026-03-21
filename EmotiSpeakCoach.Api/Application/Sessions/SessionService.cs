@@ -42,6 +42,7 @@ public class SessionService : ISessionService
             DeviceType = request.DeviceType,
             AvgAccuracy = null,
             TotalAttempts = 0,
+            StarsEarned = 0,
             CreatedAtUtc = DateTime.UtcNow,
         };
 
@@ -95,7 +96,8 @@ public class SessionService : ISessionService
                 session.StartedAtUtc,
                 session.EndedAtUtc,
                 session.AvgAccuracy,
-                session.TotalAttempts))
+                session.TotalAttempts,
+                session.StarsEarned))
             .ToListAsync(cancellationToken);
     }
 
@@ -121,6 +123,7 @@ public class SessionService : ISessionService
             session.StartedAtUtc,
             session.EndedAtUtc,
             session.AvgAccuracy,
-            session.TotalAttempts);
+            session.TotalAttempts,
+            session.StarsEarned);
     }
 }

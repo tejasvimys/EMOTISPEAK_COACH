@@ -28,7 +28,7 @@ public class ChildService : IChildService
         _db.Children.Add(child);
         await _db.SaveChangesAsync(cancellationToken);
 
-        return new ChildResponse(child.Id, child.Nickname, child.AgeYears);
+        return new ChildResponse(child.Id, child.Nickname, child.AgeYears, child.TotalStars);
     }
 
     public async Task<IReadOnlyList<ChildResponse>> GetChildrenAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -36,7 +36,7 @@ public class ChildService : IChildService
         return await _db.Children
             .Where(c => c.UserId == userId)
             .OrderBy(c => c.CreatedAtUtc)
-            .Select(c => new ChildResponse(c.Id, c.Nickname, c.AgeYears))
+            .Select(c => new ChildResponse(c.Id, c.Nickname, c.AgeYears, c.TotalStars))
             .ToListAsync(cancellationToken);
     }
 
@@ -75,6 +75,8 @@ public class ChildService : IChildService
         return new ChildSummaryResponse(
             child.Id,
             child.Nickname,
+            child.AgeYears,
+            child.TotalStars,
             sessionsPerWeek,
             accuracyOverTime);
     }

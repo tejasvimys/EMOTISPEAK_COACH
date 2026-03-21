@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EmotiSpeakCoach.Api.Application.Scoring;
 using EmotiSpeakCoach.Api.Domain.Entities;
 using EmotiSpeakCoach.Api.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -83,6 +84,11 @@ public class AsrUtteranceService : IAsrUtteranceService
         };
 
         _db.Utterances.Add(utterance);
+
+        var starsAwarded = StarScoring.GetStarsForAccuracy(asrResult.AccuracyScore);
+        session.StarsEarned += starsAwarded;
+        session.Child.TotalStars += starsAwarded;
+
         await _db.SaveChangesAsync(cancellationToken);
 
         session.TotalAttempts = await _db.Utterances
