@@ -6,12 +6,17 @@ namespace EmotiSpeakCoach.Api.Infrastructure.Asr;
 // Azure ASR implementation (development echo fallback for now).
 public class AzureAsrService : IAsrService
 {
+    private const string DevEchoMode = "DevEcho";
+    private const string AzureMode = "Azure";
+
     private readonly string? _subscriptionKey;
     private readonly string? _region;
     private readonly string _language;
+    private readonly string _mode;
 
     public AzureAsrService(IConfiguration configuration)
     {
+        _mode = configuration["Asr:Mode"] ?? DevEchoMode;
         _subscriptionKey = configuration["AzureSpeech:SubscriptionKey"];
         _region = configuration["AzureSpeech:Region"];
         _language = configuration["AzureSpeech:Language"] ?? "en-US";
@@ -29,14 +34,38 @@ public class AzureAsrService : IAsrService
             throw new InvalidOperationException("TargetWord is required for ASR scoring.");
         }
 
-        // TODO: Replace with real Azure Speech call when credentials are configured.
-        var recognizedText = targetWord.Trim();
-        var confidence = IsAzureConfigured() ? 0.99 : 1.0;
+        if (ShouldUseDevEcho())
+        {
+            return Task.FromResult(CreateDevEchoResult(targetWord));
+        }
 
-        return Task.FromResult(new AsrResult(
+        // TODO: Replace with real Azure Speech call when Mode is Azure and credentials are configured.
+        // Example: call Azure Speech SDK/REST with audioBytes and map transcript + confidence.
+        return Task.FromResult(CreateDevEchoResult(targetWord));
+    }
+
+    private bool ShouldUseDevEcho()
+    {
+        if (_mode.Equals(DevEchoMode, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (_mode.Equals(AzureMode, StringComparison.OrdinalIgnoreCase))
+        {
+            return !IsAzureConfigured();
+        }
+
+        return true;
+    }
+
+    private static AsrResult CreateDevEchoResult(string targetWord)
+    {
+        var recognizedText = targetWord.Trim();
+        return new AsrResult(
             RecognizedText: recognizedText,
-            Confidence: confidence,
-            AccuracyScore: ComputeAccuracyScore(targetWord, recognizedText)));
+            Confidence: 1.0,
+            AccuracyScore: ComputeAccuracyScore(targetWord, recognizedText));
     }
 
     private bool IsAzureConfigured()
