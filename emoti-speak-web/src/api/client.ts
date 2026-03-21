@@ -17,6 +17,13 @@ export interface SoundTargetResponse {
   description: string | null
 }
 
+export interface WordResponse {
+  id: string
+  text: string
+  imageUrl: string | null
+  sortOrder: number
+}
+
 export interface SessionSummaryResponse {
   id: string
   childId: string
@@ -104,6 +111,9 @@ export const childrenApi = {
 
 export const soundTargetsApi = {
   list: () => request<SoundTargetResponse[]>('/api/soundtargets'),
+
+  listWords: (soundTargetId: string) =>
+    request<WordResponse[]>(`/api/soundtargets/${soundTargetId}/words`),
 }
 
 export const sessionsApi = {

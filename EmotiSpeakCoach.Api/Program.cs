@@ -4,6 +4,7 @@ using EmotiSpeakCoach.Api.Application.Children;
 using EmotiSpeakCoach.Api.Application.Scoring;
 using EmotiSpeakCoach.Api.Application.Security;
 using EmotiSpeakCoach.Api.Application.Sessions;
+using EmotiSpeakCoach.Api.Application.SoundTargets;
 using EmotiSpeakCoach.Api.Application.Utterances;
 using EmotiSpeakCoach.Api.Domain.Entities;
 using EmotiSpeakCoach.Api.Infrastructure.Data;
@@ -143,6 +144,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 
 // Register ChildService as IChildService.
 builder.Services.AddScoped<IChildService, ChildService>();
+builder.Services.AddScoped<ISoundTargetService, SoundTargetService>();
 
 builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddScoped<IUtteranceService, UtteranceService>();

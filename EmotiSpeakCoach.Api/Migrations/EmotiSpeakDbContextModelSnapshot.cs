@@ -207,6 +207,47 @@ namespace EmotiSpeakCoach.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EmotiSpeakCoach.Api.Domain.Entities.Word", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<Guid>("SoundTargetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SoundTargetId", "SortOrder");
+
+                    b.ToTable("Words");
+                });
+
             modelBuilder.Entity("EmotiSpeakCoach.Api.Domain.Entities.Child", b =>
                 {
                     b.HasOne("EmotiSpeakCoach.Api.Domain.Entities.User", "User")
@@ -248,6 +289,17 @@ namespace EmotiSpeakCoach.Api.Migrations
                     b.Navigation("Session");
                 });
 
+            modelBuilder.Entity("EmotiSpeakCoach.Api.Domain.Entities.Word", b =>
+                {
+                    b.HasOne("EmotiSpeakCoach.Api.Domain.Entities.SoundTarget", "SoundTarget")
+                        .WithMany("Words")
+                        .HasForeignKey("SoundTargetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SoundTarget");
+                });
+
             modelBuilder.Entity("EmotiSpeakCoach.Api.Domain.Entities.Child", b =>
                 {
                     b.Navigation("Sessions");
@@ -256,6 +308,11 @@ namespace EmotiSpeakCoach.Api.Migrations
             modelBuilder.Entity("EmotiSpeakCoach.Api.Domain.Entities.Session", b =>
                 {
                     b.Navigation("Utterances");
+                });
+
+            modelBuilder.Entity("EmotiSpeakCoach.Api.Domain.Entities.SoundTarget", b =>
+                {
+                    b.Navigation("Words");
                 });
 
             modelBuilder.Entity("EmotiSpeakCoach.Api.Domain.Entities.User", b =>

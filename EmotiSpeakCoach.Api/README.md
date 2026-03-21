@@ -6,9 +6,13 @@ Backend API for the EmotiSpeak Coach web MVP.
 
 - JWT auth (`/api/auth/register`, `/api/auth/login`, `/api/auth/me`)
 - Child profile CRUD for MVP usage
-- Sound target listing
+- Sound target listing (`/api/soundtargets`)
+- **Backend-driven word lists** per sound target (`/api/soundtargets/{id}/words`)
+  - 3 sounds seeded: /r/, /s/, /l/ with 5 words each
+  - Word entity with text, optional image URL, sort order, active flag
+  - SoundTargetService abstraction for clean data access
 - Session start/end and utterance capture endpoints used by the web flow
-- EF Core migrations + startup seeding for default sound target data
+- EF Core migrations + startup seeding for sound target and word data
 
 ## Local PostgreSQL setup
 

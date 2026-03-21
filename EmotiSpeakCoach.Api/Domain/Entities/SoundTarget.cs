@@ -9,4 +9,6 @@ public class SoundTarget
     public bool IsActive { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? UpdatedAtUtc { get; set; }
+
+    public ICollection<Word> Words { get; set; } = new List<Word>();
 }

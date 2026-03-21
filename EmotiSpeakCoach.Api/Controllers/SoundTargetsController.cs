@@ -1,8 +1,6 @@
 using EmotiSpeakCoach.Api.Application.SoundTargets;
-using EmotiSpeakCoach.Api.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace EmotiSpeakCoach.Api.Controllers;
 
@@ -11,27 +9,33 @@ namespace EmotiSpeakCoach.Api.Controllers;
 [Authorize]
 public class SoundTargetsController : ControllerBase
 {
-    private readonly EmotiSpeakDbContext _db;
+    private readonly ISoundTargetService _soundTargetService;
 
-    public SoundTargetsController(EmotiSpeakDbContext db)
+    public SoundTargetsController(ISoundTargetService soundTargetService)
     {
-        _db = db;
+        _soundTargetService = soundTargetService;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetSoundTargets(CancellationToken cancellationToken)
     {
-        var targets = await _db.SoundTargets
-            .AsNoTracking()
-            .Where(soundTarget => soundTarget.IsActive)
-            .OrderBy(soundTarget => soundTarget.Code)
-            .Select(soundTarget => new SoundTargetResponse(
-                soundTarget.Id,
-                soundTarget.Code,
-                soundTarget.DisplayName,
-                soundTarget.Description))
-            .ToListAsync(cancellationToken);
-
+        var targets = await _soundTargetService.GetAllAsync(cancellationToken);
         return Ok(targets);
+    }
+
+    // GET /api/soundtargets/{id}/words
+    // Returns the list of practice words for a specific sound target.
+    [HttpGet("{id:guid}/words")]
+    public async Task<ActionResult<IReadOnlyList<WordResponse>>> GetWordsForSound(Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var words = await _soundTargetService.GetWordsForSoundAsync(id, cancellationToken);
+            return Ok(words);
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
     }
 }

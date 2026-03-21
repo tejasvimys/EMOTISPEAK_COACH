@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { sessionsApi, soundTargetsApi, utterancesApi } from '../api/client'
-import type { SessionSummaryResponse } from '../api/client'
+import type { SessionSummaryResponse, WordResponse } from '../api/client'
 import { FloatingEmoji } from '../components/FloatingEmoji'
 import { getCurrentChild } from '../state/currentChild'
 import { useTheme } from '../theme/ThemeContext'
@@ -22,8 +22,11 @@ import { fireAttemptSuccess, fireGrandFinale } from '../utils/celebration'
 // Behavior:
 // - Keep the number of on-screen elements minimal to avoid distraction.
 // - Use more playful visuals when theme.usePlayfulMascot is true, and simpler visuals when false.
-
-const PRACTICE_WORDS = ['rabbit', 'red', 'car']
+// TODO: Load practice words from backend for the selected sound.
+// - When the screen mounts and we have a selected soundTargetId:
+//   - Call GET /api/soundtargets/{id}/words.
+//   - Store the resulting WordResponse[] in state.
+// - Use that list to drive the practice loop instead of a hard-coded array.
 
 type Attempt = {
   targetWord: string
@@ -41,6 +44,7 @@ export function PracticePage() {
   const [error, setError] = useState('')
   const [feedbackMessage, setFeedbackMessage] = useState('Tap Start Session to begin!')
   const [soundTargetId, setSoundTargetId] = useState<string | null>(null)
+  const [words, setWords] = useState<WordResponse[]>([])
   const [step, setStep] = useState<SessionStep>('idle')
 
   const [showAttemptEmoji, setShowAttemptEmoji] = useState(false)
@@ -70,14 +74,17 @@ export function PracticePage() {
   // - Avoid triggering multiple full-screen celebrations in a single session.
   // - Keep animation duration short (<= 1.5s) so kids stay focused on the next word.
 
-  const currentWord = useMemo(
-    () => PRACTICE_WORDS[Math.min(currentWordIndex, PRACTICE_WORDS.length - 1)],
-    [currentWordIndex],
-  )
+  const currentWord = useMemo(() => {
+    if (words.length === 0) {
+      return ''
+    }
+
+    return words[Math.min(currentWordIndex, words.length - 1)]?.text ?? ''
+  }, [currentWordIndex, words])
 
   const successfulStars = attempts.filter((attempt) => attempt.accuracyScore >= 80).length
-  const progressCount = sessionId ? currentWordIndex + 1 : 0
-  const progressPercent = (progressCount / PRACTICE_WORDS.length) * 100
+  const progressCount = sessionId && words.length > 0 ? Math.min(currentWordIndex + 1, words.length) : 0
+  const progressPercent = words.length > 0 ? (progressCount / words.length) * 100 : 0
 
   useEffect(() => {
     if (!currentChild) {
@@ -97,6 +104,26 @@ export function PracticePage() {
     void loadSoundTargets()
   }, [currentChild, navigate])
 
+  useEffect(() => {
+    if (!soundTargetId) {
+      setWords([])
+      return
+    }
+
+    const selectedSoundTargetId = soundTargetId
+
+    async function loadWords() {
+      try {
+        const soundWords = await soundTargetsApi.listWords(selectedSoundTargetId)
+        setWords(soundWords)
+      } catch (loadError) {
+        setError(loadError instanceof Error ? loadError.message : 'Failed to load practice words')
+      }
+    }
+
+    void loadWords()
+  }, [soundTargetId])
+
   async function startSession() {
     if (!currentChild) {
       navigate('/children')
@@ -105,6 +132,11 @@ export function PracticePage() {
 
     if (!soundTargetId) {
       setError('No active sound target found. Ensure backend has seeded sound targets.')
+      return
+    }
+
+    if (words.length === 0) {
+      setError('No active words found for the selected sound target.')
       return
     }
 
@@ -170,7 +202,7 @@ export function PracticePage() {
         setFeedbackMessage("Let's try again.")
       }
 
-      const isLastWord = currentWordIndex >= PRACTICE_WORDS.length - 1
+      const isLastWord = currentWordIndex >= words.length - 1
       if (!isLastWord) {
         setStep('next')
         return
@@ -266,7 +298,7 @@ export function PracticePage() {
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ fontWeight: 700 }}>Word {progressCount} of {PRACTICE_WORDS.length}</div>
+          <div style={{ fontWeight: 700 }}>Word {progressCount} of {words.length}</div>
           <div style={{ fontWeight: 700, color: theme.accentColor }}>Stars: {successfulStars}</div>
         </div>
 
@@ -387,7 +419,7 @@ export function PracticePage() {
           onClick={() => {
             void handlePrimaryAction()
           }}
-          disabled={loading || !soundTargetId}
+          disabled={loading || !soundTargetId || words.length === 0}
           style={{
             backgroundColor: theme.primaryColor,
             color: '#ffffff',

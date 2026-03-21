@@ -14,6 +14,8 @@ public class EmotiSpeakDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Child> Children => Set<Child>();
     public DbSet<SoundTarget> SoundTargets => Set<SoundTarget>();
+    // Add DbSet for practice words.
+    public DbSet<Word> Words { get; set; } = null!;
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<Utterance> Utterances => Set<Utterance>();
 
@@ -81,6 +83,40 @@ public class EmotiSpeakDbContext : DbContext
             entity.Property(e => e.CreatedAtUtc)
                 .IsRequired();
             entity.Property(e => e.UpdatedAtUtc);
+        });
+
+        // Configure Word entity:
+        // - HasKey(Id).
+        // - Required Text with max length (e.g., 100).
+        // - Optional ImageUrl with max length (e.g., 512).
+        // - Default SortOrder = 0.
+        // - Default IsActive = true.
+        // - Relationship: one SoundTarget has many Words, with cascade delete or restrict.
+        // - Index on (SoundTargetId, SortOrder).
+        modelBuilder.Entity<Word>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Text)
+                .IsRequired()
+                .HasMaxLength(100);
+            entity.Property(e => e.ImageUrl)
+                .HasMaxLength(512);
+            entity.Property(e => e.SortOrder)
+                .HasDefaultValue(0)
+                .IsRequired();
+            entity.Property(e => e.IsActive)
+                .HasDefaultValue(true)
+                .IsRequired();
+            entity.Property(e => e.CreatedAtUtc)
+                .IsRequired();
+            entity.Property(e => e.UpdatedAtUtc);
+
+            entity.HasOne(e => e.SoundTarget)
+                .WithMany(e => e.Words)
+                .HasForeignKey(e => e.SoundTargetId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(e => new { e.SoundTargetId, e.SortOrder });
         });
 
         modelBuilder.Entity<Session>(entity =>

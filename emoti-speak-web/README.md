@@ -1,90 +1,46 @@
-# React + TypeScript + Vite
+# EmotiSpeak Coach – Web Client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A React + TypeScript + Vite PWA for child-friendly speech therapy practice at home.
 
-Currently, two official plugins are available:
+## What's currently implemented
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **User authentication**: Parent login, child profile management
+- **Child-friendly practice flow**:
+  - Sound target selection (backend-driven)
+  - Word list loading from API (3 sounds: /r/, /s/, /l/ with 5 words each)
+  - Speaking interface with progress tracking
+  - Per-attempt celebration (floating emoji)
+  - Session finale (confetti + banner)
+- **Age-aware theming**:
+  - Ages 4–6: bright colors, larger fonts, more playful mascot
+  - Ages 7–10: slightly muted colors, more "coach-like" layout
+- **PWA capabilities**: installable on desktop, offline UI, service worker
+- **API integration**: Connects to EmotiSpeak Coach backend at `http://localhost:5147` (configurable via `VITE_API_BASE_URL`)
 
-## React Compiler
+## Development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev      # Start dev server at localhost:5174
+npm run lint     # Run ESLint
+npm run build    # Build for production
+npm run preview  # Preview production build locally
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Build stack
 
-```js
-// eslint.config.js
+- React 19.2.4 with TypeScript 5.9.3
+- Vite 8.0.0 for fast dev & optimized builds
+- React Router 7.13.1 for navigation
+- canvas-confetti 1.9.4 for animations
+- Vite PWA plugin for installability and offline support
 
-### Child-friendly practice experience
+## Environment configuration
 
-The Practice screen is designed for focus and positive reinforcement:
+Set `VITE_API_BASE_URL` to point to your backend (defaults to `http://localhost:5147`):
 
-- Age-aware theme: brighter, more playful visuals for ages 4-6 and slightly more muted for 7-10.
-- Minimal layout: one main word card, one primary Speak button, and a simple progress bar.
-- Motivational feedback:
-  - Small floating emoji effects for correct attempts.
-  - A short confetti finale and Great work! banner at the end of each session.
-
-### MVP status
-
-- Age-aware theming is active for child profiles (playful for younger ages, calmer for older ages).
-- The celebration layer includes quick per-attempt feedback and a one-time session-complete finale.
-- The app is configured as an installable PWA (manifest + service worker via Vite PWA plugin).
-- API base URL is configurable with `VITE_API_BASE_URL` (local default targets `http://localhost:5147`).
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+# .env.development
+VITE_API_BASE_URL=http://localhost:5147
 ```
+
